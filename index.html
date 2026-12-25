@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>274 Emotion Recognition Lab - AI</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="logo" aria-hidden="true">
+    <svg viewBox="0 0 64 64" width="58" height="58"><rect x="2" y="2" width="60" height="60" rx="12" fill="#5b2c1e"/><circle cx="32" cy="32" r="21" fill="none" stroke="#f2d5a0" stroke-width="3"/><path d="M18 24 L27 27 M46 24 L37 27" stroke="#f2d5a0" stroke-width="3" stroke-linecap="round"/><circle cx="24" cy="33" r="2.6" fill="#f2d5a0"/><circle cx="40" cy="33" r="2.6" fill="#f2d5a0"/><path d="M23 44 Q32 50 41 44" fill="none" stroke="#e08a5a" stroke-width="3" stroke-linecap="round"/></svg>
+  </div>
+  <div>
+    <p class="kicker">Project 274 - AI</p>
+    <h1>Emotion Recognition Lab</h1>
+    <p class="sub">Describe a facial expression with the sliders or the guided quiz. A transparent rule system compares your description against seven hand-written emotion prototypes and ranks the closest matches.</p>
+  </div>
+</header>
+<main>
+  <section class="notice">
+    <strong>Honest label:</strong> this is a rule-based teaching demo, not real facial emotion AI. It is not deep learning, not a cloud LLM, and it uses no camera. It never sees a face, never identifies or recognizes any person, and cannot tell what anyone actually feels. You describe features in words and numbers; hand-written rules match that description to the nearest prototype. Real emotion is far more complex than seven labels, and even commercial emotion-recognition systems are scientifically contested.
+  </section>
+
+  <section class="card">
+    <h2>Preset expressions</h2>
+    <div class="chips">
+      <button type="button" class="presetBtn" data-preset="happiness">Happy</button>
+      <button type="button" class="presetBtn" data-preset="sadness">Sad</button>
+      <button type="button" class="presetBtn" data-preset="anger">Angry</button>
+      <button type="button" class="presetBtn" data-preset="fear">Fearful</button>
+      <button type="button" class="presetBtn" data-preset="surprise">Surprised</button>
+      <button type="button" class="presetBtn" data-preset="disgust">Disgusted</button>
+      <button type="button" class="presetBtn" data-preset="neutral">Neutral</button>
+    </div>
+    <div class="labGrid">
+      <div class="faceBox">
+        <svg id="faceSvg" viewBox="0 0 200 220" role="img" aria-label="Schematic face diagram that changes with the sliders. It is a diagram, not a person.">
+          <ellipse cx="100" cy="108" rx="78" ry="94" fill="#f7e8d2" stroke="#8a5a3b" stroke-width="3"/>
+          <ellipse id="cheekL" cx="52" cy="138" rx="16" ry="10" fill="#e8a37c" opacity="0.1"/>
+          <ellipse id="cheekR" cx="148" cy="138" rx="16" ry="10" fill="#e8a37c" opacity="0.1"/>
+          <path id="browL" d="M48 78 L82 78" stroke="#5b2c1e" stroke-width="6" stroke-linecap="round"/>
+          <path id="browR" d="M118 78 L152 78" stroke="#5b2c1e" stroke-width="6" stroke-linecap="round"/>
+          <ellipse id="eyeL" cx="65" cy="98" rx="11" ry="6" fill="#ffffff" stroke="#5b2c1e" stroke-width="2.5"/>
+          <ellipse id="eyeR" cx="135" cy="98" rx="11" ry="6" fill="#ffffff" stroke="#5b2c1e" stroke-width="2.5"/>
+          <circle cx="65" cy="98" r="3.4" fill="#3a2418"/>
+          <circle cx="135" cy="98" r="3.4" fill="#3a2418"/>
+          <path d="M100 104 L94 130 Q100 136 107 130" fill="none" stroke="#8a5a3b" stroke-width="3" stroke-linecap="round"/>
+          <path id="noseWrinkle" d="M84 118 Q100 110 116 118 M86 126 Q100 119 114 126" fill="none" stroke="#b3541e" stroke-width="2.5" stroke-linecap="round" opacity="0"/>
+          <path id="mouth" d="M70 162 Q100 162 130 162" fill="none" stroke="#8a3b2e" stroke-width="5" stroke-linecap="round"/>
+          <ellipse id="mouthOpenShape" cx="100" cy="168" rx="14" ry="2" fill="#7a3327" opacity="0.85"/>
+          <path id="jawLine" d="M62 192 Q100 206 138 192" fill="none" stroke="#8a5a3b" stroke-width="2.5" stroke-linecap="round" opacity="0.25"/>
+        </svg>
+        <p class="muted">Schematic diagram only. It redraws from your slider values; it is not a photo and not any person.</p>
+      </div>
+      <div class="sliders" id="sliderBox"></div>
+    </div>
+    <div class="controls">
+      <button type="button" id="classifyBtn" class="primary">Classify expression</button>
+      <button type="button" id="resetBtn">Reset to neutral</button>
+    </div>
+    <p id="errorBox" class="error" role="alert"></p>
+    <div class="result" id="resultBox">No classification yet. Pick a preset or move the sliders, then classify.</div>
+    <div id="scoreBars" class="scoreBars"></div>
+    <p class="muted" id="explainBox"></p>
+  </section>
+
+  <section class="card">
+    <h2>Guided quiz</h2>
+    <p class="muted">Answer four questions about an expression you are imagining or describing. The quiz sets the sliders for you, then the same rules classify it.</p>
+    <div id="quizBox"></div>
+    <div class="controls">
+      <button type="button" id="quizBtn" class="primary">Apply quiz answers and classify</button>
+    </div>
+    <p id="quizError" class="error" role="alert"></p>
+  </section>
+
+  <section class="card">
+    <h2>How the rules work</h2>
+    <ol class="steps">
+      <li>Each emotion (happiness, sadness, anger, fear, surprise, disgust, neutral) is a hand-written prototype: seven feature values from 0 to 100, based on textbook descriptions of facial action units.</li>
+      <li>Your slider values are compared with every prototype. Score = 100 minus the weighted average difference (mouth curve counts double).</li>
+      <li>Emotions are ranked by score. The score is a similarity number invented for this demo, not a probability and not a confidence from a trained model.</li>
+      <li>If the top two scores are within 5 points, the result is reported as a close call, because these simple rules genuinely cannot decide.</li>
+    </ol>
+  </section>
+
+  <section class="card">
+    <h2>Saved assessments</h2>
+    <div class="controls">
+      <label>Label for this assessment
+        <input type="text" id="saveLabel" maxlength="60" placeholder="e.g. quiz attempt 1">
+      </label>
+      <button type="button" id="saveBtn">Save last classification</button>
+      <button type="button" id="clearHistoryBtn">Clear history</button>
+    </div>
+    <p class="muted" id="historyInfo">No saved assessments yet. Saved items stay in this browser only.</p>
+    <ul id="historyList" class="history"></ul>
+  </section>
+</main>
+<footer>Built by MITHAIGHAR TOUFIQ</footer>
+<script src="script.js"></script>
+</body>
+</html>
